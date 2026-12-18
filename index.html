@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARK: Dragontopia — Middle Barrier Live Timer (v4)</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --card: #131823;
+    --card-border: #232c3d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --open: #10b981;
+    --open-bg: rgba(16, 185, 129, 0.14);
+    --closed: #ef4444;
+    --closed-bg: rgba(239, 68, 68, 0.14);
+    --accent: #a855f7;
+    --accent-hover: #9333ea;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 14px;
+  }
+  .header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .header .sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .status-banner {
+    text-align: center;
+    padding: 26px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    transition: all 0.25s ease;
+  }
+  .status-banner.is-open {
+    background: var(--open-bg);
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+  .status-banner.is-closed {
+    background: var(--closed-bg);
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .is-open .badge { background: var(--open); color: #052e16; }
+  .is-closed .badge { background: var(--closed); color: #fff; }
+  .countdown {
+    font-size: 3.1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    margin: 4px 0;
+  }
+  .sub-status {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .progress-wrap {
+    margin-top: 16px;
+    background: rgba(0,0,0,0.35);
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    transition: width 0.5s linear;
+  }
+  .is-open .progress-bar { background: var(--open); }
+  .is-closed .progress-bar { background: var(--closed); }
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  .tag-open { color: var(--open); font-weight: 700; }
+  .tag-closed { color: var(--closed); font-weight: 700; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 600px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .countdown { font-size: 2.3rem; }
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  input, select {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: #0b0e14;
+    color: var(--text);
+    font-size: 0.92rem;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    transition: opacity 0.15s, background 0.15s;
+  }
+  button:hover { opacity: 0.9; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: #1f2937; color: var(--text); border: 1px solid var(--card-border); }
+  .btn-open { background: var(--open); color: #052e16; }
+  .toast {
+    font-size: 0.85rem;
+    color: var(--open);
+    margin-top: 10px;
+    min-height: 20px;
+  }
+  .help-text {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .alarm-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: rgba(168, 85, 247, 0.1);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.88rem;
+  }
+  .admin-panel {
+    display: none;
+    border-color: rgba(168, 85, 247, 0.5);
+  }
+  .admin-panel.unlocked {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>🐉 Dragontopia Middle Barrier Tracker</h1>
+      <div class="sub">Official PvP 7-Hour Cycle (2h Open / 5h Closed) • Read-Only Tribe View</div>
+    </div>
+    <button class="btn-secondary" onclick="copyShareLink()">🔗 Copy Timer Link</button>
+  </div>
+
+  <div id="banner" class="status-banner is-open">
+    <div id="statusBadge" class="badge">LOADING...</div>
+    <div id="countdown" class="countdown">--:--:--</div>
+    <div id="subStatus" class="sub-status">Calculating server cycle...</div>
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+  </div>
+
+  <div class="alarm-bar">
+    <div>
+      <strong>🔔 5-Minute Pre-Open Alert:</strong>
+      <span id="alarmStatus" style="color:var(--muted);">Off (Click to enable chime)</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="alarmToggleBtn" class="btn-secondary" onclick="toggleAlarm()">Enable Alert</button>
+      <button class="btn-secondary" onclick="playChime()">🔊 Test Sound</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">
+      <span>📅 Upcoming Cycle Schedule</span>
+      <button class="btn-secondary" onclick="copyDiscordSnippet()">📋 Copy Discord Countdown</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Cycle</th>
+          <th>🟢 Barrier Opens</th>
+          <th>🔴 Barrier Closes</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleBody"></tbody>
+    </table>
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <!-- Hidden Admin-Only Sync Panel (Only visible when URL ends with ?admin=1) -->
+  <div id="adminPanel" class="card admin-panel">
+    <div class="section-title">
+      <span>🔒 Tribe Leader Sync Controls (Admin Only)</span>
+      <button class="btn-secondary" onclick="lockAdmin()">Hide Controls</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label for="syncState">Current Middle Barrier State</label>
+        <select id="syncState">
+          <option value="OPEN">🟢 Currently OPEN (Buff active on HUD)</option>
+          <option value="CLOSED">🔴 Currently CLOSED (Purple dome up)</option>
+        </select>
+      </div>
+      <div>
+        <label for="syncMinutes">Remaining Time Until Next Change (Minutes : Seconds)</label>
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="syncMinutes" min="0" max="300" placeholder="Minutes (e.g. 79)" value="79">
+          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec (e.g. 10)" value="10">
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-open" onclick="applyManualSync()">✅ Sync Clock Now</button>
+      <button class="btn-secondary" onclick="nudgeSeconds(-60)">-1 Min</button>
+      <button class="btn-secondary" onclick="nudgeSeconds(60)">+1 Min</button>
+      <button class="btn-primary" onclick="copyCleanShareLink()">🔗 Copy Clean Tribe Link (No Admin Panel)</button>
+    </div>
+    <div class="help-text">
+      <strong>Permanent GitHub Update:</strong> After clicking <strong>Sync Clock Now</strong>, copy the new <code>DEFAULT_CLOSE_EPOCH</code> value below and paste it into your GitHub <code>index.html</code> so every tribemate gets the updated time automatically without needing a new link:
+      <div style="margin-top:6px;">
+        <input type="text" id="epochExport" readonly onclick="this.select()" style="font-family:monospace; color:var(--open);">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // TRIBE LEADER MASTER ANCHOR: Update this single number in GitHub after a
+  // server restart to sync all tribemates permanently on the main URL.
+  // =========================================================================
+  const DEFAULT_CLOSE_EPOCH = 1797615190;
+
+  const OPEN_DURATION = 2 * 3600;
+  const CLOSED_DURATION = 5 * 3600;
+  const CYCLE_DURATION = OPEN_DURATION + CLOSED_DURATION;
+  const STORAGE_KEY = "dragontopia_close_anchor_v4";
+
+  let closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
+  let alarmEnabled = false;
+  let lastAlertedCycleOpen = null;
+
+  function checkAdminMode() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("admin") === "1") {
+      document.getElementById("adminPanel").classList.add("unlocked");
+      document.getElementById("epochExport").value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
+    }
+  }
+
+  function lockAdmin() {
+    document.getElementById("adminPanel").classList.remove("unlocked");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("admin");
+    window.history.replaceState({}, "", url.toString());
+  }
+
+  function loadAnchor() {
+    const params = new URLSearchParams(window.location.search);
+    const urlSync = params.get("sync");
+    if (urlSync && !isNaN(Number(urlSync))) {
+      closeAnchorEpoch = Number(urlSync);
+      localStorage.setItem(STORAGE_KEY, String(closeAnchorEpoch));
+      return;
+    }
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved && !isNaN(Number(saved)) && Number(saved) > DEFAULT_CLOSE_EPOCH) {
+      closeAnchorEpoch = Number(saved);
+    } else {
+      closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
+    }
+  }
+
+  function saveAnchor(newEpoch) {
+    closeAnchorEpoch = Math.round(newEpoch);
+    localStorage.setItem(STORAGE_KEY, String(closeAnchorEpoch));
+    const exportBox = document.getElementById("epochExport");
+    if (exportBox) {
+      exportBox.value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
+    }
+    updateDisplay();
+  }
+
+  function applyManualSync() {
+    const state = document.getElementById("syncState").value;
+    const mins = Math.max(0, Number(document.getElementById("syncMinutes").value || 0));
+    const secs = Math.max(0, Number(document.getElementById("syncSeconds").value || 0));
+    const remaining = mins * 60 + secs;
+    const now = Math.floor(Date.now() / 1000);
+
+    if (state === "OPEN") {
+      saveAnchor(now + remaining);
+    } else {
+      saveAnchor(now + remaining + OPEN_DURATION);
+    }
+    showToast("✅ Clock calculated! Paste the line below into GitHub OR copy the clean link.");
+  }
+
+  function nudgeSeconds(delta) {
+    saveAnchor(closeAnchorEpoch + delta);
+    showToast(`Adjusted timer by ${delta > 0 ? "+" : ""}${delta / 60} minute(s).`);
+  }
+
+  function formatDuration(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    return [hrs, mins, secs].map(v => String(v).padStart(2, "0")).join(":");
+  }
+
+  function formatLocalTime(epochSec) {
+    const d = new Date(epochSec * 1000);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) +
+      " (" + d.toLocaleDateString([], { month: "short", day: "numeric" }) + ")";
+  }
+
+  function getCycleState(nowSec) {
+    const offset = nowSec - closeAnchorEpoch;
+    const k = Math.ceil(offset / CYCLE_DURATION);
+    const currentCycleClose = closeAnchorEpoch + k * CYCLE_DURATION;
+    const currentCycleOpen = currentCycleClose - OPEN_DURATION;
+
+    if (nowSec >= currentCycleOpen && nowSec < currentCycleClose) {
+      return {
+        isOpen: true,
+        remaining: currentCycleClose - nowSec,
+        totalPhase: OPEN_DURATION,
+        nextChange: currentCycleClose,
+        cycleClose: currentCycleClose,
+        cycleOpen: currentCycleOpen
+      };
+    } else {
+      return {
+        isOpen: false,
+        remaining: currentCycleOpen - nowSec,
+        totalPhase: CLOSED_DURATION,
+        nextChange: currentCycleOpen,
+        cycleClose: currentCycleClose,
+        cycleOpen: currentCycleOpen
+      };
+    }
+  }
+
+  function updateDisplay() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const state = getCycleState(nowSec);
+
+    const banner = document.getElementById("banner");
+    const badge = document.getElementById("statusBadge");
+    const countdown = document.getElementById("countdown");
+    const subStatus = document.getElementById("subStatus");
+    const progressBar = document.getElementById("progressBar");
+
+    if (state.isOpen) {
+      banner.className = "status-banner is-open";
+      badge.textContent = "🟢 MIDDLE BARRIER IS OPEN";
+      countdown.textContent = formatDuration(state.remaining);
+      subStatus.textContent = "Closes at " + formatLocalTime(state.nextChange);
+      document.title = `🟢 OPEN (${formatDuration(state.remaining)}) — Dragontopia Timer`;
+    } else {
+      banner.className = "status-banner is-closed";
+      badge.textContent = "🔴 MIDDLE BARRIER IS CLOSED";
+      countdown.textContent = formatDuration(state.remaining);
+      subStatus.textContent = "Opens at " + formatLocalTime(state.nextChange);
+      document.title = `🔴 CLOSED (${formatDuration(state.remaining)}) — Dragontopia Timer`;
+
+      if (alarmEnabled && state.remaining <= 300 && state.remaining > 295 && lastAlertedCycleOpen !== state.cycleOpen) {
+        lastAlertedCycleOpen = state.cycleOpen;
+        playChime();
+        showToast("🔔 5-Minute Warning: Middle Barrier opens in 5 minutes!");
+      }
+    }
+
+    const pct = Math.min(100, Math.max(0, ((state.totalPhase - state.remaining) / state.totalPhase) * 100));
+    progressBar.style.width = pct.toFixed(1) + "%";
+
+    const tbody = document.getElementById("scheduleBody");
+    let rows = "";
+    for (let i = 0; i < 5; i++) {
+      const openT = state.cycleOpen + i * CYCLE_DURATION;
+      const closeT = state.cycleClose + i * CYCLE_DURATION;
+      let statusLabel = "Upcoming";
+      let statusClass = "";
+      if (i === 0 && state.isOpen) {
+        statusLabel = "OPEN NOW";
+        statusClass = "tag-open";
+      } else if (i === 0 && !state.isOpen) {
+        statusLabel = "Next Window";
+        statusClass = "tag-closed";
+      }
+      rows += `<tr>
+        <td>#${i + 1}</td>
+        <td>${formatLocalTime(openT)}</td>
+        <td>${formatLocalTime(closeT)}</td>
+        <td class="${statusClass}">${statusLabel}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = rows;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 6000);
+  }
+
+  function copyShareLink() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("admin");
+    if (closeAnchorEpoch !== DEFAULT_CLOSE_EPOCH) {
+      url.searchParams.set("sync", String(closeAnchorEpoch));
+    }
+    navigator.clipboard.writeText(url.toString()).then(() => {
+      showToast("✅ Copied read-only tribe link!");
+    }).catch(() => {
+      showToast("Share URL: " + url.toString());
+    });
+  }
+
+  function copyCleanShareLink() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("admin");
+    url.searchParams.set("sync", String(closeAnchorEpoch));
+    navigator.clipboard.writeText(url.toString()).then(() => {
+      showToast("✅ Copied clean tribe link (Sync panel hidden for viewers)!");
+    });
+  }
+
+  function copyDiscordSnippet() {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const state = getCycleState(nowSec);
+    const nextOpen = state.isOpen ? state.cycleOpen + CYCLE_DURATION : state.cycleOpen;
+    const nextClose = state.isOpen ? state.cycleClose : state.cycleClose;
+
+    const text = state.isOpen
+      ? `🐉 **DRAGONTOPIA MIDDLE BARRIER**
+🟢 **OPEN NOW** — Closes <t:${nextClose}:t> (<t:${nextClose}:R>)
+⏳ **Next Open:** <t:${nextOpen}:t> (<t:${nextOpen}:R>)`
+      : `🐉 **DRAGONTOPIA MIDDLE BARRIER**
+🔴 **CLOSED** — Opens <t:${nextOpen}:t> (<t:${nextOpen}:R>)
+🔴 **Closes:** <t:${nextClose}:t> (<t:${nextClose}:R>)`;
+
+    navigator.clipboard.writeText(text).then(() => {
+      showToast("✅ Copied live Discord timestamps to clipboard!");
+    });
+  }
+
+  function toggleAlarm() {
+    alarmEnabled = !alarmEnabled;
+    const btn = document.getElementById("alarmToggleBtn");
+    const status = document.getElementById("alarmStatus");
+    if (alarmEnabled) {
+      btn.textContent = "Disable Alert";
+      btn.className = "btn-open";
+      status.textContent = "Active — Will chime 5 minutes before barrier opens";
+      status.style.color = "var(--open)";
+      playChime();
+    } else {
+      btn.textContent = "Enable Alert";
+      btn.className = "btn-secondary";
+      status.textContent = "Off (Click to enable chime)";
+      status.style.color = "var(--muted)";
+    }
+  }
+
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.16);
+        osc.stop(ctx.currentTime + idx * 0.16 + 0.46);
+      });
+    } catch (e) {}
+  }
+
+  loadAnchor();
+  checkAdminMode();
+  document.getElementById("epochExport").value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
+  updateDisplay();
+  setInterval(updateDisplay, 1000);
+</script>
+</body>
+</html>
