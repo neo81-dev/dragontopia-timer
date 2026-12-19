@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARK: Dragontopia — Middle Barrier Live Timer (v15)</title>
+<title>ARK: Dragontopia — Shield Shutdown Live Timer (v16.1)</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -223,15 +223,15 @@
 <div class="container">
   <div class="header">
     <div>
-      <h1>🐉 Dragontopia Middle Barrier Tracker</h1>
-      <div class="sub">Official PvP Cycle — Tick-Rate Adjusted Post-Restart Epoch</div>
+      <h1>🐉 Dragontopia Shield Shutdown Tracker</h1>
+      <div class="sub">Official PvP — Independent Shield Buff Countdown</div>
     </div>
   </div>
 
   <div id="banner" class="status-banner is-open">
     <div id="statusBadge" class="badge">LOADING...</div>
     <div id="countdown" class="countdown">--:--:--</div>
-    <div id="subStatus" class="sub-status">Calculating server cycle...</div>
+    <div id="subStatus" class="sub-status">Calculating shield buff cycle...</div>
     <div class="progress-wrap">
       <div id="progressBar" class="progress-bar"></div>
     </div>
@@ -250,15 +250,15 @@
 
   <div class="card">
     <div class="section-title">
-      <span>📅 Upcoming Cycle Schedule</span>
+      <span>📅 Upcoming Shield Cycle Schedule</span>
       <button class="btn-secondary" onclick="copyDiscordSnippet()">📋 Copy Discord Countdown</button>
     </div>
     <table>
       <thead>
         <tr>
           <th>Cycle</th>
-          <th>🟢 Barrier Opens</th>
-          <th>🔴 Barrier Closes</th>
+          <th>🟢 Shield Drops (Open)</th>
+          <th>🔴 Shield Reactivates (Close)</th>
           <th>Status</th>
         </tr>
       </thead>
@@ -270,43 +270,43 @@
   <!-- Hidden Admin-Only Sync Panel (Only visible when URL ends with ?admin=1) -->
   <div id="adminPanel" class="card admin-panel">
     <div class="section-title">
-      <span>🔒 Tribe Leader Sync Controls (Admin Only)</span>
+      <span>🔒 Tribe Leader Shield Sync Controls (Admin Only)</span>
       <button class="btn-secondary" onclick="lockAdmin()">Hide Controls</button>
     </div>
     <div class="grid-2">
       <div>
-        <label for="syncState">Current Middle Barrier State</label>
+        <label for="syncState">Current Shield State</label>
         <select id="syncState">
-          <option value="OPEN">🟢 Currently OPEN (Buff active on HUD)</option>
-          <option value="CLOSED">🔴 Currently CLOSED (Purple dome up)</option>
+          <option value="OPEN">🟢 Shield DOWN / OPEN (Shutdown buff counting down)</option>
+          <option value="CLOSED">🔴 Shield UP / CLOSED (Purple dome active)</option>
         </select>
       </div>
       <div>
-        <label for="syncMinutes">Remaining Time Until Next Change (Minutes : Seconds)</label>
+        <label for="syncMinutes">Shutdown Buff Remaining (Minutes : Seconds)</label>
         <div style="display:flex; gap:8px;">
-          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="10">
-          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="4">
+          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="4">
+          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="0">
         </div>
       </div>
     </div>
     <div class="grid-2" style="margin-top:12px;">
       <div>
-        <label for="openMinutesInput">Measured Open Window Length (Minutes)</label>
+        <label for="openMinutesInput">Shield Open Duration (Minutes)</label>
         <input type="number" id="openMinutesInput" min="30" max="300" step="0.1" value="197.0">
       </div>
       <div>
-        <label for="closedMinutesInput">Measured Closed Window Length (Minutes)</label>
+        <label for="closedMinutesInput">Shield Closed Duration (Minutes)</label>
         <input type="number" id="closedMinutesInput" min="60" max="900" step="0.1" value="330.3">
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn-open" onclick="applyManualSync()">✅ Sync Clock Now</button>
+      <button class="btn-open" onclick="applyManualSync()">✅ Sync Shield Buff Now</button>
       <button class="btn-secondary" onclick="nudgeSeconds(-60)">-1 Min</button>
       <button class="btn-secondary" onclick="nudgeSeconds(60)">+1 Min</button>
       <button class="btn-primary" onclick="copyCleanShareLink()">🔗 Copy Clean Tribe Link (No Admin Panel)</button>
     </div>
     <div class="help-text">
-      <strong>Permanent GitHub Update:</strong> After clicking <strong>Sync Clock Now</strong>, copy the 3 config lines below and replace them at the top of <code>&lt;script&gt;</code> in your GitHub <code>index.html</code>:
+      <strong>Permanent GitHub Update:</strong> After clicking <strong>Sync Shield Buff Now</strong>, copy the 3 config lines below and replace them at the top of <code>&lt;script&gt;</code> in your GitHub <code>index.html</code>:
       <div style="margin-top:6px;">
         <textarea id="epochExport" rows="3" readonly onclick="this.select()"></textarea>
       </div>
@@ -316,16 +316,16 @@
 
 <script>
   // =========================================================================
-  // TRIBE LEADER MASTER CALIBRATION (v15 — Tick-Rate Compensated)
-  // Synced at Dec 18, 2026 at 10:34:00 PM EST -> Shutdown 08:30 (510 HUD sec = 604 real sec at 0.844x server tick rate)
-  // Current Window Closes: 10:44:04 PM EST (Epoch 1797651844)
-  // Post-Restart 5-Day Cycle: 31,640 sec (527.33 min) = 11,820 sec Open (197.0m) + 19,820 sec Closed (330.3m)
+  // TRIBE LEADER SHIELD SHUTDOWN CALIBRATION (v16.1 — Independent Buff Timer)
+  // Decoupled from in-game day/night server clock; tracks Shield Shutdown Buff directly.
+  // Synced at Dec 18, 2026 at 10:40:00 PM EST -> Shutdown Buff = 4:00 (240 sec)
+  // Shield Reactivates (Closes): 10:44:00 PM EST (Epoch 1797651840)
   // =========================================================================
-  const DEFAULT_CLOSE_EPOCH = 1797651844;
+  const DEFAULT_CLOSE_EPOCH = 1797651840;
   const DEFAULT_OPEN_SECONDS = 11820;
   const DEFAULT_CLOSED_SECONDS = 19820;
 
-  const STORAGE_KEY = "dragontopia_calibration_v15";
+  const STORAGE_KEY = "dragontopia_shield_buff_v16_1";
 
   let closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
   let openDuration = DEFAULT_OPEN_SECONDS;
@@ -419,7 +419,7 @@
     saveToStorage();
     updateExportBox();
     updateDisplay();
-    showToast("✅ Clock re-calibrated! Paste the 3 lines below into GitHub OR copy the clean link.");
+    showToast("✅ Shield buff synced! Paste the 3 lines below into GitHub OR copy the clean link.");
   }
 
   function nudgeSeconds(delta) {
@@ -486,21 +486,21 @@
 
     if (state.isOpen) {
       banner.className = "status-banner is-open";
-      badge.textContent = "🟢 MIDDLE BARRIER IS OPEN";
+      badge.textContent = "🟢 SHIELD DOWN — MIDDLE OPEN";
       countdown.textContent = formatDuration(state.remaining);
-      subStatus.textContent = "Closes at " + formatLocalTime(state.nextChange);
-      document.title = `🟢 OPEN (${formatDuration(state.remaining)}) — Dragontopia Timer`;
+      subStatus.textContent = "Shield Shutdown Ends (Closes) at " + formatLocalTime(state.nextChange);
+      document.title = `🟢 OPEN (${formatDuration(state.remaining)}) — Shield Timer`;
     } else {
       banner.className = "status-banner is-closed";
-      badge.textContent = "🔴 MIDDLE BARRIER IS CLOSED";
+      badge.textContent = "🔴 SHIELD UP — MIDDLE CLOSED";
       countdown.textContent = formatDuration(state.remaining);
-      subStatus.textContent = "Opens at " + formatLocalTime(state.nextChange);
-      document.title = `🔴 CLOSED (${formatDuration(state.remaining)}) — Dragontopia Timer`;
+      subStatus.textContent = "Shield Drops (Opens) at " + formatLocalTime(state.nextChange);
+      document.title = `🔴 CLOSED (${formatDuration(state.remaining)}) — Shield Timer`;
 
       if (alarmEnabled && state.remaining <= 300 && state.remaining > 295 && lastAlertedCycleOpen !== state.cycleOpen) {
         lastAlertedCycleOpen = state.cycleOpen;
         playChime();
-        showToast("🔔 5-Minute Warning: Middle Barrier opens in 5 minutes!");
+        showToast("🔔 5-Minute Warning: Shield drops in 5 minutes!");
       }
     }
 
@@ -544,7 +544,7 @@
     url.searchParams.set("open", String(openDuration));
     url.searchParams.set("closed", String(closedDuration));
     navigator.clipboard.writeText(url.toString()).then(() => {
-      showToast("✅ Copied clean tribe link with updated calibration!");
+      showToast("✅ Copied clean tribe link with updated shield sync!");
     });
   }
 
@@ -555,8 +555,8 @@
     const nextClose = state.isOpen ? state.cycleClose : state.cycleClose;
 
     const text = state.isOpen
-      ? `🐉 **DRAGONTOPIA MIDDLE BARRIER**\n🟢 **OPEN NOW** — Closes <t:${nextClose}:t> (<t:${nextClose}:R>)\n⏳ **Next Open:** <t:${nextOpen}:t> (<t:${nextOpen}:R>)`
-      : `🐉 **DRAGONTOPIA MIDDLE BARRIER**\n🔴 **CLOSED** — Opens <t:${nextOpen}:t> (<t:${nextOpen}:R>)\n🔴 **Closes:** <t:${nextClose}:t> (<t:${nextClose}:R>)`;
+      ? `🐉 **DRAGONTOPIA SHIELD TIMER**\n🟢 **SHIELD DOWN (OPEN)** — Closes <t:${nextClose}:t> (<t:${nextClose}:R>)\n⏳ **Next Open:** <t:${nextOpen}:t> (<t:${nextOpen}:R>)`
+      : `🐉 **DRAGONTOPIA SHIELD TIMER**\n🔴 **SHIELD UP (CLOSED)** — Opens <t:${nextOpen}:t> (<t:${nextOpen}:R>)\n🔴 **Closes:** <t:${nextClose}:t> (<t:${nextClose}:R>)`;
 
     navigator.clipboard.writeText(text).then(() => {
       showToast("✅ Copied live Discord timestamps to clipboard!");
@@ -570,7 +570,7 @@
     if (alarmEnabled) {
       btn.textContent = "Disable Alert";
       btn.className = "btn-open";
-      status.textContent = "Active — Will chime 5 minutes before barrier opens";
+      status.textContent = "Active — Will chime 5 minutes before shield drops";
       status.style.color = "var(--open)";
       playChime();
     } else {
