@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARK: Dragontopia — Middle Barrier Live Timer (v14)</title>
+<title>ARK: Dragontopia — Middle Barrier Live Timer (v15)</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -224,7 +224,7 @@
   <div class="header">
     <div>
       <h1>🐉 Dragontopia Middle Barrier Tracker</h1>
-      <div class="sub">Official PvP Cycle — Second-Synced Post-Restart Epoch</div>
+      <div class="sub">Official PvP Cycle — Tick-Rate Adjusted Post-Restart Epoch</div>
     </div>
   </div>
 
@@ -284,8 +284,8 @@
       <div>
         <label for="syncMinutes">Remaining Time Until Next Change (Minutes : Seconds)</label>
         <div style="display:flex; gap:8px;">
-          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="13">
-          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="0">
+          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="10">
+          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="4">
         </div>
       </div>
     </div>
@@ -316,16 +316,16 @@
 
 <script>
   // =========================================================================
-  // TRIBE LEADER MASTER CALIBRATION (v14 — Second-Synced Post-Restart Epoch)
-  // Synced at Dec 18, 2026 at 10:28:00 PM EST -> Shutdown 13:00 exact
-  // Current Window Closes: 10:41:00 PM EST (Epoch 1797651660)
+  // TRIBE LEADER MASTER CALIBRATION (v15 — Tick-Rate Compensated)
+  // Synced at Dec 18, 2026 at 10:34:00 PM EST -> Shutdown 08:30 (510 HUD sec = 604 real sec at 0.844x server tick rate)
+  // Current Window Closes: 10:44:04 PM EST (Epoch 1797651844)
   // Post-Restart 5-Day Cycle: 31,640 sec (527.33 min) = 11,820 sec Open (197.0m) + 19,820 sec Closed (330.3m)
   // =========================================================================
-  const DEFAULT_CLOSE_EPOCH = 1797651660;
+  const DEFAULT_CLOSE_EPOCH = 1797651844;
   const DEFAULT_OPEN_SECONDS = 11820;
   const DEFAULT_CLOSED_SECONDS = 19820;
 
-  const STORAGE_KEY = "dragontopia_calibration_v14";
+  const STORAGE_KEY = "dragontopia_calibration_v15";
 
   let closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
   let openDuration = DEFAULT_OPEN_SECONDS;
