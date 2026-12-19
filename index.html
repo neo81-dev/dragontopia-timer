@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARK: Dragontopia — Middle Barrier Live Timer (v4)</title>
+<title>ARK: Dragontopia — Middle Barrier Live Timer (v12)</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -206,6 +206,17 @@
   .admin-panel.unlocked {
     display: block;
   }
+  textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: #0b0e14;
+    color: var(--open);
+    font-family: monospace;
+    font-size: 0.84rem;
+    resize: vertical;
+  }
 </style>
 </head>
 <body>
@@ -213,9 +224,8 @@
   <div class="header">
     <div>
       <h1>🐉 Dragontopia Middle Barrier Tracker</h1>
-      <div class="sub">Official PvP 7-Hour Cycle (2h Open / 5h Closed) • Read-Only Tribe View</div>
+      <div class="sub">Official PvP Cycle — Post-Restart Epoch</div>
     </div>
-    <button class="btn-secondary" onclick="copyShareLink()">🔗 Copy Timer Link</button>
   </div>
 
   <div id="banner" class="status-banner is-open">
@@ -274,9 +284,19 @@
       <div>
         <label for="syncMinutes">Remaining Time Until Next Change (Minutes : Seconds)</label>
         <div style="display:flex; gap:8px;">
-          <input type="number" id="syncMinutes" min="0" max="300" placeholder="Minutes (e.g. 79)" value="79">
-          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec (e.g. 10)" value="10">
+          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="96">
+          <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="0">
         </div>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div>
+        <label for="openMinutesInput">Measured Open Window Length (Minutes)</label>
+        <input type="number" id="openMinutesInput" min="30" max="300" step="0.1" value="135.4">
+      </div>
+      <div>
+        <label for="closedMinutesInput">Measured Closed Window Length (Minutes)</label>
+        <input type="number" id="closedMinutesInput" min="60" max="900" step="0.1" value="392.4">
       </div>
     </div>
     <div class="btn-row">
@@ -286,9 +306,9 @@
       <button class="btn-primary" onclick="copyCleanShareLink()">🔗 Copy Clean Tribe Link (No Admin Panel)</button>
     </div>
     <div class="help-text">
-      <strong>Permanent GitHub Update:</strong> After clicking <strong>Sync Clock Now</strong>, copy the new <code>DEFAULT_CLOSE_EPOCH</code> value below and paste it into your GitHub <code>index.html</code> so every tribemate gets the updated time automatically without needing a new link:
+      <strong>Permanent GitHub Update:</strong> After clicking <strong>Sync Clock Now</strong>, copy the 3 config lines below and replace them at the top of <code>&lt;script&gt;</code> in your GitHub <code>index.html</code>:
       <div style="margin-top:6px;">
-        <input type="text" id="epochExport" readonly onclick="this.select()" style="font-family:monospace; color:var(--open);">
+        <textarea id="epochExport" rows="3" readonly onclick="this.select()"></textarea>
       </div>
     </div>
   </div>
@@ -296,17 +316,19 @@
 
 <script>
   // =========================================================================
-  // TRIBE LEADER MASTER ANCHOR: Update this single number in GitHub after a
-  // server restart to sync all tribemates permanently on the main URL.
+  // TRIBE LEADER MASTER CALIBRATION (v12 — Clean Post-Restart Epoch)
+  // Post-Restart Anchor: Dec 18, 2026 at 8:50 PM EST (Day 105 08:25 IGT) -> 96m HUD buff
+  // Current Window Closes: 10:26:00 PM EST (Epoch 1797650760)
   // =========================================================================
-  const DEFAULT_CLOSE_EPOCH = 1797615190;
+  const DEFAULT_CLOSE_EPOCH = 1797650760;
+  const DEFAULT_OPEN_SECONDS = 8124;
+  const DEFAULT_CLOSED_SECONDS = 23546;
 
-  const OPEN_DURATION = 2 * 3600;
-  const CLOSED_DURATION = 5 * 3600;
-  const CYCLE_DURATION = OPEN_DURATION + CLOSED_DURATION;
-  const STORAGE_KEY = "dragontopia_close_anchor_v4";
+  const STORAGE_KEY = "dragontopia_calibration_v12";
 
   let closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
+  let openDuration = DEFAULT_OPEN_SECONDS;
+  let closedDuration = DEFAULT_CLOSED_SECONDS;
   let alarmEnabled = false;
   let lastAlertedCycleOpen = null;
 
@@ -314,7 +336,9 @@
     const params = new URLSearchParams(window.location.search);
     if (params.get("admin") === "1") {
       document.getElementById("adminPanel").classList.add("unlocked");
-      document.getElementById("epochExport").value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
+      document.getElementById("openMinutesInput").value = (openDuration / 60).toFixed(1);
+      document.getElementById("closedMinutesInput").value = (closedDuration / 60).toFixed(1);
+      updateExportBox();
     }
   }
 
@@ -325,49 +349,83 @@
     window.history.replaceState({}, "", url.toString());
   }
 
-  function loadAnchor() {
+  function loadCalibration() {
     const params = new URLSearchParams(window.location.search);
     const urlSync = params.get("sync");
+    const urlOpen = params.get("open");
+    const urlClosed = params.get("closed");
+
     if (urlSync && !isNaN(Number(urlSync))) {
       closeAnchorEpoch = Number(urlSync);
-      localStorage.setItem(STORAGE_KEY, String(closeAnchorEpoch));
+      if (urlOpen && !isNaN(Number(urlOpen))) openDuration = Number(urlOpen);
+      if (urlClosed && !isNaN(Number(urlClosed))) closedDuration = Number(urlClosed);
+      saveToStorage();
       return;
     }
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && !isNaN(Number(saved)) && Number(saved) > DEFAULT_CLOSE_EPOCH) {
-      closeAnchorEpoch = Number(saved);
-    } else {
-      closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
-    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && saved.closeAnchorEpoch && saved.closeAnchorEpoch > DEFAULT_CLOSE_EPOCH) {
+        closeAnchorEpoch = Number(saved.closeAnchorEpoch);
+        openDuration = Number(saved.openDuration || DEFAULT_OPEN_SECONDS);
+        closedDuration = Number(saved.closedDuration || DEFAULT_CLOSED_SECONDS);
+        return;
+      }
+    } catch (e) {}
+
+    closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
+    openDuration = DEFAULT_OPEN_SECONDS;
+    closedDuration = DEFAULT_CLOSED_SECONDS;
   }
 
-  function saveAnchor(newEpoch) {
-    closeAnchorEpoch = Math.round(newEpoch);
-    localStorage.setItem(STORAGE_KEY, String(closeAnchorEpoch));
+  function saveToStorage() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      closeAnchorEpoch,
+      openDuration,
+      closedDuration
+    }));
+  }
+
+  function updateExportBox() {
     const exportBox = document.getElementById("epochExport");
     if (exportBox) {
-      exportBox.value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
+      exportBox.value =
+        `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};\n` +
+        `const DEFAULT_OPEN_SECONDS = ${openDuration};\n` +
+        `const DEFAULT_CLOSED_SECONDS = ${closedDuration};`;
     }
-    updateDisplay();
   }
 
   function applyManualSync() {
     const state = document.getElementById("syncState").value;
     const mins = Math.max(0, Number(document.getElementById("syncMinutes").value || 0));
     const secs = Math.max(0, Number(document.getElementById("syncSeconds").value || 0));
+    const openMins = Math.max(10, Number(document.getElementById("openMinutesInput").value || 135.4));
+    const closedMins = Math.max(30, Number(document.getElementById("closedMinutesInput").value || 392.4));
+
+    openDuration = Math.round(openMins * 60);
+    closedDuration = Math.round(closedMins * 60);
+
     const remaining = mins * 60 + secs;
     const now = Math.floor(Date.now() / 1000);
 
     if (state === "OPEN") {
-      saveAnchor(now + remaining);
+      closeAnchorEpoch = Math.round(now + remaining);
     } else {
-      saveAnchor(now + remaining + OPEN_DURATION);
+      closeAnchorEpoch = Math.round(now + remaining + openDuration);
     }
-    showToast("✅ Clock calculated! Paste the line below into GitHub OR copy the clean link.");
+
+    saveToStorage();
+    updateExportBox();
+    updateDisplay();
+    showToast("✅ Clock re-calibrated! Paste the 3 lines below into GitHub OR copy the clean link.");
   }
 
   function nudgeSeconds(delta) {
-    saveAnchor(closeAnchorEpoch + delta);
+    closeAnchorEpoch = Math.round(closeAnchorEpoch + delta);
+    saveToStorage();
+    updateExportBox();
+    updateDisplay();
     showToast(`Adjusted timer by ${delta > 0 ? "+" : ""}${delta / 60} minute(s).`);
   }
 
@@ -386,28 +444,31 @@
   }
 
   function getCycleState(nowSec) {
+    const cycleDuration = openDuration + closedDuration;
     const offset = nowSec - closeAnchorEpoch;
-    const k = Math.ceil(offset / CYCLE_DURATION);
-    const currentCycleClose = closeAnchorEpoch + k * CYCLE_DURATION;
-    const currentCycleOpen = currentCycleClose - OPEN_DURATION;
+    const k = Math.ceil(offset / cycleDuration);
+    const currentCycleClose = closeAnchorEpoch + k * cycleDuration;
+    const currentCycleOpen = currentCycleClose - openDuration;
 
     if (nowSec >= currentCycleOpen && nowSec < currentCycleClose) {
       return {
         isOpen: true,
         remaining: currentCycleClose - nowSec,
-        totalPhase: OPEN_DURATION,
+        totalPhase: openDuration,
         nextChange: currentCycleClose,
         cycleClose: currentCycleClose,
-        cycleOpen: currentCycleOpen
+        cycleOpen: currentCycleOpen,
+        cycleDuration
       };
     } else {
       return {
         isOpen: false,
         remaining: currentCycleOpen - nowSec,
-        totalPhase: CLOSED_DURATION,
+        totalPhase: closedDuration,
         nextChange: currentCycleOpen,
         cycleClose: currentCycleClose,
-        cycleOpen: currentCycleOpen
+        cycleOpen: currentCycleOpen,
+        cycleDuration
       };
     }
   }
@@ -448,8 +509,8 @@
     const tbody = document.getElementById("scheduleBody");
     let rows = "";
     for (let i = 0; i < 5; i++) {
-      const openT = state.cycleOpen + i * CYCLE_DURATION;
-      const closeT = state.cycleClose + i * CYCLE_DURATION;
+      const openT = state.cycleOpen + i * state.cycleDuration;
+      const closeT = state.cycleClose + i * state.cycleDuration;
       let statusLabel = "Upcoming";
       let statusClass = "";
       if (i === 0 && state.isOpen) {
@@ -475,41 +536,26 @@
     setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 6000);
   }
 
-  function copyShareLink() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("admin");
-    if (closeAnchorEpoch !== DEFAULT_CLOSE_EPOCH) {
-      url.searchParams.set("sync", String(closeAnchorEpoch));
-    }
-    navigator.clipboard.writeText(url.toString()).then(() => {
-      showToast("✅ Copied read-only tribe link!");
-    }).catch(() => {
-      showToast("Share URL: " + url.toString());
-    });
-  }
-
   function copyCleanShareLink() {
     const url = new URL(window.location.href);
     url.searchParams.delete("admin");
     url.searchParams.set("sync", String(closeAnchorEpoch));
+    url.searchParams.set("open", String(openDuration));
+    url.searchParams.set("closed", String(closedDuration));
     navigator.clipboard.writeText(url.toString()).then(() => {
-      showToast("✅ Copied clean tribe link (Sync panel hidden for viewers)!");
+      showToast("✅ Copied clean tribe link with updated calibration!");
     });
   }
 
   function copyDiscordSnippet() {
     const nowSec = Math.floor(Date.now() / 1000);
     const state = getCycleState(nowSec);
-    const nextOpen = state.isOpen ? state.cycleOpen + CYCLE_DURATION : state.cycleOpen;
+    const nextOpen = state.isOpen ? state.cycleOpen + state.cycleDuration : state.cycleOpen;
     const nextClose = state.isOpen ? state.cycleClose : state.cycleClose;
 
     const text = state.isOpen
-      ? `🐉 **DRAGONTOPIA MIDDLE BARRIER**
-🟢 **OPEN NOW** — Closes <t:${nextClose}:t> (<t:${nextClose}:R>)
-⏳ **Next Open:** <t:${nextOpen}:t> (<t:${nextOpen}:R>)`
-      : `🐉 **DRAGONTOPIA MIDDLE BARRIER**
-🔴 **CLOSED** — Opens <t:${nextOpen}:t> (<t:${nextOpen}:R>)
-🔴 **Closes:** <t:${nextClose}:t> (<t:${nextClose}:R>)`;
+      ? `🐉 **DRAGONTOPIA MIDDLE BARRIER**\n🟢 **OPEN NOW** — Closes <t:${nextClose}:t> (<t:${nextClose}:R>)\n⏳ **Next Open:** <t:${nextOpen}:t> (<t:${nextOpen}:R>)`
+      : `🐉 **DRAGONTOPIA MIDDLE BARRIER**\n🔴 **CLOSED** — Opens <t:${nextOpen}:t> (<t:${nextOpen}:R>)\n🔴 **Closes:** <t:${nextClose}:t> (<t:${nextClose}:R>)`;
 
     navigator.clipboard.writeText(text).then(() => {
       showToast("✅ Copied live Discord timestamps to clipboard!");
@@ -553,9 +599,8 @@
     } catch (e) {}
   }
 
-  loadAnchor();
+  loadCalibration();
   checkAdminMode();
-  document.getElementById("epochExport").value = `const DEFAULT_CLOSE_EPOCH = ${closeAnchorEpoch};`;
   updateDisplay();
   setInterval(updateDisplay, 1000);
 </script>
