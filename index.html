@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ARK: Dragontopia — Middle Barrier Live Timer (v12)</title>
+<title>ARK: Dragontopia — Middle Barrier Live Timer (v13)</title>
 <style>
   :root {
     --bg: #0b0e14;
@@ -284,7 +284,7 @@
       <div>
         <label for="syncMinutes">Remaining Time Until Next Change (Minutes : Seconds)</label>
         <div style="display:flex; gap:8px;">
-          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="96">
+          <input type="number" id="syncMinutes" min="0" max="600" placeholder="Minutes" value="22">
           <input type="number" id="syncSeconds" min="0" max="59" placeholder="Sec" value="0">
         </div>
       </div>
@@ -292,11 +292,11 @@
     <div class="grid-2" style="margin-top:12px;">
       <div>
         <label for="openMinutesInput">Measured Open Window Length (Minutes)</label>
-        <input type="number" id="openMinutesInput" min="30" max="300" step="0.1" value="135.4">
+        <input type="number" id="openMinutesInput" min="30" max="300" step="0.1" value="197.0">
       </div>
       <div>
         <label for="closedMinutesInput">Measured Closed Window Length (Minutes)</label>
-        <input type="number" id="closedMinutesInput" min="60" max="900" step="0.1" value="392.4">
+        <input type="number" id="closedMinutesInput" min="60" max="900" step="0.1" value="330.3">
       </div>
     </div>
     <div class="btn-row">
@@ -316,15 +316,16 @@
 
 <script>
   // =========================================================================
-  // TRIBE LEADER MASTER CALIBRATION (v12 — Clean Post-Restart Epoch)
-  // Post-Restart Anchor: Dec 18, 2026 at 8:50 PM EST (Day 105 08:25 IGT) -> 96m HUD buff
-  // Current Window Closes: 10:26:00 PM EST (Epoch 1797650760)
+  // TRIBE LEADER MASTER CALIBRATION (v13 — Post-Restart Final Verified)
+  // Post-Restart Anchor: Dec 18, 2026 at 10:18 PM EST (Day 106 03:50 IGT) -> 22m HUD buff
+  // Current Window Closes: 10:40:00 PM EST (Epoch 1797651600)
+  // Post-Restart 5-Day Cycle: 31,640 sec (527.33 min) = 11,820 sec Open (197.0m) + 19,820 sec Closed (330.3m)
   // =========================================================================
-  const DEFAULT_CLOSE_EPOCH = 1797650760;
-  const DEFAULT_OPEN_SECONDS = 8124;
-  const DEFAULT_CLOSED_SECONDS = 23546;
+  const DEFAULT_CLOSE_EPOCH = 1797651600;
+  const DEFAULT_OPEN_SECONDS = 11820;
+  const DEFAULT_CLOSED_SECONDS = 19820;
 
-  const STORAGE_KEY = "dragontopia_calibration_v12";
+  const STORAGE_KEY = "dragontopia_calibration_v13";
 
   let closeAnchorEpoch = DEFAULT_CLOSE_EPOCH;
   let openDuration = DEFAULT_OPEN_SECONDS;
@@ -400,8 +401,8 @@
     const state = document.getElementById("syncState").value;
     const mins = Math.max(0, Number(document.getElementById("syncMinutes").value || 0));
     const secs = Math.max(0, Number(document.getElementById("syncSeconds").value || 0));
-    const openMins = Math.max(10, Number(document.getElementById("openMinutesInput").value || 135.4));
-    const closedMins = Math.max(30, Number(document.getElementById("closedMinutesInput").value || 392.4));
+    const openMins = Math.max(10, Number(document.getElementById("openMinutesInput").value || 197.0));
+    const closedMins = Math.max(30, Number(document.getElementById("closedMinutesInput").value || 330.3));
 
     openDuration = Math.round(openMins * 60);
     closedDuration = Math.round(closedMins * 60);
